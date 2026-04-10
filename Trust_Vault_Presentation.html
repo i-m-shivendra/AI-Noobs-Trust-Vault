@@ -1,0 +1,897 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Trust Vault - Portable Digital Proofs</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: #ffffff;
+            overflow-x: hidden;
+        }
+
+        .slide {
+            width: 100vw;
+            height: 100vh;
+            display: none;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            padding: 40px;
+            position: relative;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            opacity: 0;
+            transform: translateX(100px);
+            transition: all 0.6s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+
+        .slide.active {
+            display: flex;
+            opacity: 1;
+            transform: translateX(0);
+        }
+
+        .slide.prev {
+            transform: translateX(-100px);
+        }
+
+        .slide.next {
+            transform: translateX(100px);
+        }
+
+        .slide::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: url('data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><defs><pattern id="code" patternUnits="userSpaceOnUse" width="100" height="100"><text x="10" y="20" font-family="monospace" font-size="8" fill="%23ffffff" opacity="0.1">&lt;/&gt;</text><text x="60" y="40" font-family="monospace" font-size="6" fill="%23ffffff" opacity="0.08">function()</text><text x="20" y="60" font-family="monospace" font-size="7" fill="%23ffffff" opacity="0.09">{ code }</text><text x="70" y="80" font-family="monospace" font-size="5" fill="%23ffffff" opacity="0.07">blockchain</text></pattern></defs><rect width="100" height="100" fill="url(%23code)"/></svg>') repeat;
+            opacity: 0.1;
+            z-index: 1;
+        }
+
+        .slide-content {
+            position: relative;
+            z-index: 2;
+            text-align: center;
+            max-width: 1200px;
+            width: 100%;
+        }
+
+        h1 {
+            font-size: 3.8rem;
+            font-weight: 800;
+            margin-bottom: 30px;
+            text-shadow: 3px 3px 6px rgba(0,0,0,0.4);
+            background: linear-gradient(45deg, #ffffff, #ffd700, #e0e7ff);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+            animation: titleGlow 3s ease-in-out infinite alternate;
+            letter-spacing: 2px;
+        }
+
+        @keyframes titleGlow {
+            0% { filter: drop-shadow(0 0 10px rgba(255, 215, 0, 0.3)); }
+            100% { filter: drop-shadow(0 0 20px rgba(255, 215, 0, 0.6)); }
+        }
+
+        h2 {
+            font-size: 3rem;
+            font-weight: 700;
+            margin-bottom: 25px;
+            color: #ffffff;
+            text-shadow: 2px 2px 4px rgba(0,0,0,0.4);
+            animation: slideInFromTop 0.8s ease-out;
+            letter-spacing: 1px;
+        }
+
+        @keyframes slideInFromTop {
+            0% { opacity: 0; transform: translateY(-30px); }
+            100% { opacity: 1; transform: translateY(0); }
+        }
+
+        h3 {
+            font-size: 2.4rem;
+            font-weight: 600;
+            margin-bottom: 20px;
+            color: #e0e7ff;
+            text-shadow: 1px 1px 2px rgba(0,0,0,0.3);
+        }
+
+        .subtitle {
+            font-size: 1.8rem;
+            font-weight: 300;
+            margin-bottom: 40px;
+            color: #e0e7ff;
+            text-shadow: 1px 1px 2px rgba(0,0,0,0.2);
+        }
+
+        .team-info {
+            font-size: 1.4rem;
+            margin-bottom: 15px;
+            color: #ffffff;
+        }
+
+        .hackathon-info {
+            font-size: 1.6rem;
+            font-weight: 500;
+            color: #ffd700;
+            margin-top: 30px;
+        }
+
+        .tech-stack {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+            gap: 30px;
+            margin-top: 40px;
+        }
+
+        .tech-item {
+            background: rgba(255, 255, 255, 0.1);
+            padding: 25px;
+            border-radius: 15px;
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            transition: all 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+            position: relative;
+            overflow: hidden;
+        }
+
+        .tech-item::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: -100%;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.1), transparent);
+            transition: left 0.6s;
+        }
+
+        .tech-item:hover {
+            transform: translateY(-8px) scale(1.02);
+            box-shadow: 0 20px 40px rgba(0, 0, 0, 0.3);
+            border-color: rgba(255, 215, 0, 0.5);
+        }
+
+        .tech-item:hover::before {
+            left: 100%;
+        }
+
+        .tech-label {
+            font-size: 1.3rem;
+            font-weight: 600;
+            color: #ffd700;
+            margin-bottom: 10px;
+        }
+
+        .tech-value {
+            font-size: 1.5rem;
+            font-weight: 500;
+            color: #ffffff;
+        }
+
+        .bullet-points {
+            text-align: left;
+            max-width: 1000px;
+            margin: 0 auto;
+        }
+
+        .bullet-points li {
+            font-size: 1.4rem;
+            margin-bottom: 18px;
+            padding-left: 30px;
+            position: relative;
+            line-height: 1.7;
+            opacity: 0;
+            animation: fadeInUp 0.6s ease-out forwards;
+            animation-delay: calc(var(--i) * 0.1s);
+        }
+
+        .bullet-points li:nth-child(1) { --i: 1; }
+        .bullet-points li:nth-child(2) { --i: 2; }
+        .bullet-points li:nth-child(3) { --i: 3; }
+        .bullet-points li:nth-child(4) { --i: 4; }
+        .bullet-points li:nth-child(5) { --i: 5; }
+        .bullet-points li:nth-child(6) { --i: 6; }
+        .bullet-points li:nth-child(7) { --i: 7; }
+
+        @keyframes fadeInUp {
+            0% { opacity: 0; transform: translateY(20px); }
+            100% { opacity: 1; transform: translateY(0); }
+        }
+
+        .bullet-points li::before {
+            content: '🚀';
+            position: absolute;
+            left: 0;
+            font-size: 1.2rem;
+            animation: bounce 2s infinite;
+        }
+
+        @keyframes bounce {
+            0%, 20%, 50%, 80%, 100% { transform: translateY(0); }
+            40% { transform: translateY(-5px); }
+            60% { transform: translateY(-3px); }
+        }
+
+        .problem-stats {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+            gap: 25px;
+            margin-top: 30px;
+        }
+
+        .stat-card {
+            background: rgba(255, 255, 255, 0.15);
+            padding: 30px;
+            border-radius: 20px;
+            backdrop-filter: blur(15px);
+            border: 2px solid rgba(255, 215, 0, 0.3);
+            transition: all 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+            position: relative;
+            overflow: hidden;
+            opacity: 0;
+            transform: scale(0.8);
+            animation: popIn 0.6s ease-out forwards;
+            animation-delay: calc(var(--i) * 0.2s);
+        }
+
+        .stat-card:nth-child(1) { --i: 1; }
+        .stat-card:nth-child(2) { --i: 2; }
+        .stat-card:nth-child(3) { --i: 3; }
+        .stat-card:nth-child(4) { --i: 4; }
+
+        @keyframes popIn {
+            0% { opacity: 0; transform: scale(0.8) rotateY(90deg); }
+            100% { opacity: 1; transform: scale(1) rotateY(0deg); }
+        }
+
+        .stat-card::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: linear-gradient(45deg, rgba(255, 215, 0, 0.1), rgba(255, 255, 255, 0.1));
+            opacity: 0;
+            transition: opacity 0.3s ease;
+        }
+
+        .stat-card:hover {
+            transform: translateY(-10px) scale(1.05);
+            border-color: rgba(255, 215, 0, 0.6);
+            box-shadow: 0 25px 50px rgba(255, 215, 0, 0.2);
+        }
+
+        .stat-card:hover::before {
+            opacity: 1;
+        }
+
+        .stat-number {
+            font-size: 3rem;
+            font-weight: 800;
+            color: #ffd700;
+            margin-bottom: 15px;
+            text-shadow: 2px 2px 4px rgba(0,0,0,0.3);
+            animation: numberGlow 2s ease-in-out infinite alternate;
+        }
+
+        @keyframes numberGlow {
+            0% { text-shadow: 2px 2px 4px rgba(0,0,0,0.3), 0 0 10px rgba(255, 215, 0, 0.3); }
+            100% { text-shadow: 2px 2px 4px rgba(0,0,0,0.3), 0 0 20px rgba(255, 215, 0, 0.6); }
+        }
+
+        .stat-label {
+            font-size: 1.3rem;
+            color: #e0e7ff;
+            font-weight: 500;
+            line-height: 1.4;
+        }
+
+        .navigation {
+            position: fixed;
+            bottom: 30px;
+            right: 30px;
+            z-index: 1000;
+            display: flex;
+            gap: 15px;
+        }
+
+        .nav-btn {
+            background: linear-gradient(45deg, rgba(255, 215, 0, 0.3), rgba(255, 255, 255, 0.2));
+            border: none;
+            color: white;
+            padding: 15px 25px;
+            border-radius: 30px;
+            cursor: pointer;
+            font-size: 1.1rem;
+            font-weight: 600;
+            backdrop-filter: blur(15px);
+            border: 2px solid rgba(255, 215, 0, 0.4);
+            transition: all 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+            position: relative;
+            overflow: hidden;
+        }
+
+        .nav-btn::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: -100%;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.3), transparent);
+            transition: left 0.6s;
+        }
+
+        .nav-btn:hover {
+            background: linear-gradient(45deg, rgba(255, 215, 0, 0.5), rgba(255, 255, 255, 0.3));
+            transform: translateY(-3px) scale(1.05);
+            box-shadow: 0 10px 25px rgba(255, 215, 0, 0.3);
+            border-color: rgba(255, 215, 0, 0.7);
+        }
+
+        .nav-btn:hover::before {
+            left: 100%;
+        }
+
+        .nav-btn:active {
+            transform: translateY(-1px) scale(1.02);
+        }
+
+        .slide-counter {
+            position: fixed;
+            bottom: 30px;
+            left: 30px;
+            z-index: 1000;
+            background: rgba(255, 255, 255, 0.2);
+            padding: 10px 20px;
+            border-radius: 20px;
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(255, 255, 255, 0.3);
+            font-size: 1rem;
+        }
+
+        .features-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(350px, 1fr));
+            gap: 25px;
+            margin-top: 30px;
+        }
+
+        .feature-card {
+            background: rgba(255, 255, 255, 0.1);
+            padding: 25px;
+            border-radius: 15px;
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            text-align: left;
+        }
+
+        .feature-title {
+            font-size: 1.4rem;
+            font-weight: 600;
+            color: #ffd700;
+            margin-bottom: 15px;
+        }
+
+        .feature-desc {
+            font-size: 1.1rem;
+            line-height: 1.5;
+            color: #e0e7ff;
+        }
+
+        .stakeholder-table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 30px;
+            background: rgba(255, 255, 255, 0.1);
+            border-radius: 15px;
+            overflow: hidden;
+        }
+
+        .stakeholder-table th,
+        .stakeholder-table td {
+            padding: 15px;
+            text-align: left;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.2);
+        }
+
+        .stakeholder-table th {
+            background: rgba(255, 255, 255, 0.2);
+            font-weight: 600;
+            color: #ffd700;
+        }
+
+        .stakeholder-table td {
+            color: #e0e7ff;
+        }
+
+        .demo-flow {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-top: 40px;
+            flex-wrap: wrap;
+            gap: 20px;
+        }
+
+        .demo-step {
+            background: rgba(255, 255, 255, 0.1);
+            padding: 20px;
+            border-radius: 15px;
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            flex: 1;
+            min-width: 200px;
+            text-align: center;
+        }
+
+        .step-number {
+            font-size: 2rem;
+            font-weight: 700;
+            color: #ffd700;
+            margin-bottom: 10px;
+        }
+
+        .step-title {
+            font-size: 1.2rem;
+            font-weight: 600;
+            margin-bottom: 10px;
+        }
+
+        .step-desc {
+            font-size: 1rem;
+            color: #e0e7ff;
+        }
+
+        .thank-you {
+            text-align: center;
+        }
+
+        .contact-info {
+            margin-top: 40px;
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+            gap: 20px;
+        }
+
+        .contact-item {
+            background: rgba(255, 255, 255, 0.1);
+            padding: 20px;
+            border-radius: 15px;
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+        }
+
+        @media (max-width: 768px) {
+            h1 { font-size: 2.5rem; }
+            h2 { font-size: 2rem; }
+            h3 { font-size: 1.8rem; }
+            .subtitle { font-size: 1.4rem; }
+            .bullet-points li { font-size: 1.1rem; }
+            .slide { padding: 20px; }
+        }
+    </style>
+</head>
+<body>
+    <!-- Slide 1: Title Slide -->
+    <div class="slide active">
+        <div class="slide-content">
+            <h1>Trust Vault</h1>
+            <div class="subtitle">Portable Digital Proofs</div>
+            <div class="team-info"><strong>Team:</strong> AI Noobs</div>
+            <div class="team-info">
+                <strong>Members:</strong><br>
+                • Koidala Veera Venkata Satya Sai<br>
+                • Shubham Shubham<br>
+                • Rajesh Rajanbabu<br>
+                • Sai Prasanna Ganga Nagamani<br>
+                • Shivendra Pratap Singh
+            </div>
+            <div class="hackathon-info">Infy Make-a-thon</div>
+        </div>
+    </div>
+
+    <!-- Slide 2: Technology Stack -->
+    <div class="slide">
+        <div class="slide-content">
+            <h2>Technology Stack</h2>
+            <div class="tech-stack">
+                <div class="tech-item">
+                    <div class="tech-label">Backend</div>
+                    <div class="tech-value">GoLang</div>
+                </div>
+                <div class="tech-item">
+                    <div class="tech-label">Frontend</div>
+                    <div class="tech-value">React</div>
+                </div>
+                <div class="tech-item">
+                    <div class="tech-label">Database</div>
+                    <div class="tech-value">PostgreSQL</div>
+                </div>
+                <div class="tech-item">
+                    <div class="tech-label">Deployment</div>
+                    <div class="tech-value">Docker</div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Slide 3: Problem Statement -->
+    <div class="slide">
+        <div class="slide-content">
+            <h2>Problem Statement</h2>
+            <div class="bullet-points">
+                <ul>
+                    <li>Organizations depend on fragmented, paper-heavy verification for identity, eligibility, permits, and financial credentials</li>
+                    <li>Results in slow processing, fraud risk, repeated document submissions, and zero trust across institutions</li>
+                    <li>Current verification takes days when it should take seconds</li>
+                    <li>Document forgery costs billions annually in lending, insurance, travel, and subsidy workflows</li>
+                    <li>Need for portable, privacy-preserving, reusable proof-exchange framework</li>
+                </ul>
+            </div>
+        </div>
+    </div>
+
+    <!-- Slide 4: Market Research & Validation -->
+    <div class="slide">
+        <div class="slide-content">
+            <h2>Market Research & Validation</h2>
+            <div class="problem-stats">
+                <div class="stat-card">
+                    <div class="stat-number">$7.4B</div>
+                    <div class="stat-label">Decentralized identity market by 2026</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-number">500M+</div>
+                    <div class="stat-label">Digital wallet users forecasted by 2026</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-number">70-90%</div>
+                    <div class="stat-label">Cost reduction with VC workflows</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-number">2027</div>
+                    <div class="stat-label">EU eIDAS 2.0 mandate deadline</div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Slide 5: Solution Overview -->
+    <div class="slide">
+        <div class="slide-content">
+            <h2>Solution Overview</h2>
+            <div class="bullet-points">
+                <ul>
+                    <li>TrustVault: A working prototype of Verifiable Credential (VC) and Verifiable Presentation (VP) ecosystem</li>
+                    <li>Mobile wallet where holders store cryptographically signed credentials</li>
+                    <li>Issuer service where trusted organizations create and issue credentials</li>
+                    <li>Verifier portal where institutions request, receive, and validate presentations</li>
+                    <li>Trust registry with configurable policies for approved issuers</li>
+                    <li>Replaces repeated paper/PDF verification with digitally signed credentials</li>
+                </ul>
+            </div>
+        </div>
+    </div>
+
+    <!-- Slide 6: Product Demo/Screenshots -->
+    <div class="slide">
+        <div class="slide-content">
+            <h2>Product Demo Flow</h2>
+            <div class="demo-flow">
+                <div class="demo-step">
+                    <div class="step-number">1</div>
+                    <div class="step-title">Credential Issuance</div>
+                    <div class="step-desc">Issuer creates signed credential via QR/deep link</div>
+                </div>
+                <div class="demo-step">
+                    <div class="step-number">2</div>
+                    <div class="step-title">Wallet Storage</div>
+                    <div class="step-desc">Holder receives and stores credential securely</div>
+                </div>
+                <div class="demo-step">
+                    <div class="step-number">3</div>
+                    <div class="step-title">Proof Request</div>
+                    <div class="step-desc">Verifier requests specific proof with consent</div>
+                </div>
+                <div class="demo-step">
+                    <div class="step-number">4</div>
+                    <div class="step-title">Validation</div>
+                    <div class="step-desc">System validates against trust policies</div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Slide 7: Technical Architecture -->
+    <div class="slide">
+        <div class="slide-content">
+            <h2>Technical Architecture</h2>
+            <div class="features-grid">
+                <div class="feature-card">
+                    <div class="feature-title">Mobile Wallet App</div>
+                    <div class="feature-desc">React Native/Flutter app for receiving, storing VCs and generating VPs with consent flow</div>
+                </div>
+                <div class="feature-card">
+                    <div class="feature-title">Issuer Service + Portal</div>
+                    <div class="feature-desc">Backend API with web portal supporting OID4VCI protocol for credential issuance</div>
+                </div>
+                <div class="feature-card">
+                    <div class="feature-title">Verifier Portal + API</div>
+                    <div class="feature-desc">Web portal/API for proof requests and validation using OID4VP protocol</div>
+                </div>
+                <div class="feature-card">
+                    <div class="feature-title">Trust Registry Service</div>
+                    <div class="feature-desc">API-backed registry of approved issuers with metadata and trust policies</div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Slide 8: Key Features & Functionality -->
+    <div class="slide">
+        <div class="slide-content">
+            <h2>Key Features & Functionality</h2>
+            <div class="bullet-points">
+                <ul>
+                    <li><strong>VC Issuance:</strong> OID4VCI protocol support with JWT/JSON-LD format delivery</li>
+                    <li><strong>VP Generation:</strong> OID4VP protocol for verifiable presentations with signature validation</li>
+                    <li><strong>Trust Registry:</strong> Queryable registry listing trusted issuers with acceptance policies</li>
+                    <li><strong>Configurable Verifier Policy:</strong> Define rules for registries, credential types, and issuers</li>
+                    <li><strong>Credential Revocation:</strong> Real-time revocation status checking during validation</li>
+                    <li><strong>User Consent Flow:</strong> Explicit consent before sharing any proof data</li>
+                    <li><strong>Selective Disclosure:</strong> Share only specific claims without revealing full credentials</li>
+                </ul>
+            </div>
+        </div>
+    </div>
+
+    <!-- Slide 9: Implementation Timeline -->
+    <div class="slide">
+        <div class="slide-content">
+            <h2>Implementation Timeline</h2>
+            <div class="demo-flow">
+                <div class="demo-step">
+                    <div class="step-number">Day 1</div>
+                    <div class="step-title">Architecture & Setup</div>
+                    <div class="step-desc">System design, tech stack setup, basic wallet structure</div>
+                </div>
+                <div class="demo-step">
+                    <div class="step-number">Day 2</div>
+                    <div class="step-title">Core Development</div>
+                    <div class="step-desc">VC/VP protocols, issuer service, trust registry implementation</div>
+                </div>
+                <div class="demo-step">
+                    <div class="step-number">Day 3</div>
+                    <div class="step-title">Integration & Testing</div>
+                    <div class="step-desc">End-to-end integration, demo scenarios, UI/UX refinement</div>
+                </div>
+                <div class="demo-step">
+                    <div class="step-number">Day 4</div>
+                    <div class="step-title">Demo Preparation</div>
+                    <div class="step-desc">Final testing, presentation prep, deployment optimization</div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Slide 10: Business Model -->
+    <div class="slide">
+        <div class="slide-content">
+            <h2>Business Model</h2>
+            <div class="features-grid">
+                <div class="feature-card">
+                    <div class="feature-title">SaaS Licensing</div>
+                    <div class="feature-desc">Monthly/annual subscriptions for enterprise issuer and verifier portals</div>
+                </div>
+                <div class="feature-card">
+                    <div class="feature-title">Transaction Fees</div>
+                    <div class="feature-desc">Per-verification charges for high-volume enterprise customers</div>
+                </div>
+                <div class="feature-card">
+                    <div class="feature-title">Trust Registry Management</div>
+                    <div class="feature-desc">Premium services for registry governance and compliance consulting</div>
+                </div>
+                <div class="feature-card">
+                    <div class="feature-title">Integration Services</div>
+                    <div class="feature-desc">Custom integration and implementation services for large enterprises</div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Slide 11: Market Strategy & Go-to-Market -->
+    <div class="slide">
+        <div class="slide-content">
+            <h2>Market Strategy & Go-to-Market</h2>
+            <div class="bullet-points">
+                <ul>
+                    <li><strong>Target Segments:</strong> Banking/NBFC, Government agencies, Insurance companies, Educational institutions</li>
+                    <li><strong>Pilot Programs:</strong> Start with loan processing and farmer insurance use cases</li>
+                    <li><strong>Partnership Strategy:</strong> Collaborate with regulatory bodies and industry consortiums</li>
+                    <li><strong>Compliance First:</strong> Align with eIDAS 2.0, India's DPI initiatives, and W3C standards</li>
+                    <li><strong>Developer Ecosystem:</strong> Open APIs and SDKs for third-party integrations</li>
+                    <li><strong>Thought Leadership:</strong> Industry conferences, whitepapers, and regulatory engagement</li>
+                </ul>
+            </div>
+        </div>
+    </div>
+
+    <!-- Slide 12: Competitive Analysis -->
+    <div class="slide">
+        <div class="slide-content">
+            <h2>Competitive Analysis</h2>
+            <div class="bullet-points">
+                <ul>
+                    <li><strong>Existing Solutions:</strong> Sphereon Mobile Wallet, MOSIP Inji Stack, EU Digital Identity Wallet, Walt.id SSI Kit</li>
+                    <li><strong>Key Differentiator:</strong> No existing solution combines mobile wallet, trust registry, configurable verifier policy engine, and domain-specific use cases in a single platform</li>
+                    <li><strong>Competitive Advantages:</strong> Domain-agnostic reusability, configurable trust policies, multi-use case demonstration</li>
+                    <li><strong>Market Position:</strong> Enterprise-ready solution with regulatory compliance focus</li>
+                    <li><strong>Technology Edge:</strong> Full W3C VC 2.0 and OpenID4VC protocol compliance</li>
+                </ul>
+            </div>
+        </div>
+    </div>
+
+    <!-- Slide 13: Future Roadmap -->
+    <div class="slide">
+        <div class="slide-content">
+            <h2>Future Roadmap</h2>
+            <div class="demo-flow">
+                <div class="demo-step">
+                    <div class="step-number">Q1</div>
+                    <div class="step-title">MVP Launch</div>
+                    <div class="step-desc">Production deployment, pilot customers, basic analytics</div>
+                </div>
+                <div class="demo-step">
+                    <div class="step-number">Q2</div>
+                    <div class="step-title">Scale & Integrate</div>
+                    <div class="step-desc">Multi-domain demos, AI-assisted document intake, audit trails</div>
+                </div>
+                <div class="demo-step">
+                    <div class="step-number">Q3</div>
+                    <div class="step-title">Enterprise Features</div>
+                    <div class="step-desc">Registry governance, advanced analytics, compliance reporting</div>
+                </div>
+                <div class="demo-step">
+                    <div class="step-number">Q4</div>
+                    <div class="step-title">Global Expansion</div>
+                    <div class="step-desc">International compliance, partnership ecosystem, API marketplace</div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Slide 14: Impact & Metrics -->
+    <div class="slide">
+        <div class="slide-content">
+            <h2>Impact & Metrics</h2>
+            <div class="problem-stats">
+                <div class="stat-card">
+                    <div class="stat-number">Seconds</div>
+                    <div class="stat-label">Verification time (vs days manually)</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-number">70-90%</div>
+                    <div class="stat-label">Cost reduction in verification workflows</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-number">Zero</div>
+                    <div class="stat-label">Document resubmission required</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-number">Multi-Domain</div>
+                    <div class="stat-label">Reusable across lending, insurance, travel, education</div>
+                </div>
+            </div>
+            <div class="bullet-points" style="margin-top: 40px;">
+                <ul>
+                    <li><strong>Social Impact:</strong> Reduced fraud, faster service delivery, improved financial inclusion</li>
+                    <li><strong>Economic Impact:</strong> Billions saved in verification costs, new revenue streams for Infosys</li>
+                    <li><strong>Environmental Impact:</strong> Paperless verification reducing document waste</li>
+                </ul>
+            </div>
+        </div>
+    </div>
+
+    <!-- Slide 15: Thank You & Q&A -->
+    <div class="slide">
+        <div class="slide-content thank-you">
+            <h1>Thank You!</h1>
+            <h3>Questions & Answers</h3>
+            <div class="contact-info">
+                <div class="contact-item">
+                    <div class="feature-title">Team AI Noobs</div>
+                    <div class="feature-desc">Trust Vault - Portable Digital Proofs</div>
+                </div>
+                <div class="contact-item">
+                    <div class="feature-title">Demo Available</div>
+                    <div class="feature-desc">Live demonstration of full VC/VP lifecycle</div>
+                </div>
+                <div class="contact-item">
+                    <div class="feature-title">Technology</div>
+                    <div class="feature-desc">GoLang • React • PostgreSQL • Docker</div>
+                </div>
+                <div class="contact-item">
+                    <div class="feature-title">Standards Compliant</div>
+                    <div class="feature-desc">W3C VC 2.0 • OpenID4VCI • OpenID4VP</div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Navigation -->
+    <div class="navigation">
+        <button class="nav-btn" onclick="previousSlide()">Previous</button>
+        <button class="nav-btn" onclick="nextSlide()">Next</button>
+    </div>
+
+    <!-- Slide Counter -->
+    <div class="slide-counter">
+        <span id="current-slide">1</span> / <span id="total-slides">15</span>
+    </div>
+
+    <script>
+        let currentSlide = 0;
+        const slides = document.querySelectorAll('.slide');
+        const totalSlides = slides.length;
+
+        document.getElementById('total-slides').textContent = totalSlides;
+
+        function showSlide(n) {
+            slides[currentSlide].classList.remove('active');
+            currentSlide = (n + totalSlides) % totalSlides;
+            slides[currentSlide].classList.add('active');
+            document.getElementById('current-slide').textContent = currentSlide + 1;
+        }
+
+        function nextSlide() {
+            showSlide(currentSlide + 1);
+        }
+
+        function previousSlide() {
+            showSlide(currentSlide - 1);
+        }
+
+        // Keyboard navigation
+        document.addEventListener('keydown', function(e) {
+            if (e.key === 'ArrowRight' || e.key === ' ') {
+                nextSlide();
+            } else if (e.key === 'ArrowLeft') {
+                previousSlide();
+            }
+        });
+
+        // Touch/swipe support for mobile
+        let startX = 0;
+        let endX = 0;
+
+        document.addEventListener('touchstart', function(e) {
+            startX = e.changedTouches[0].screenX;
+        });
+
+        document.addEventListener('touchend', function(e) {
+            endX = e.changedTouches[0].screenX;
+            if (startX - endX > 50) {
+                nextSlide();
+            } else if (endX - startX > 50) {
+                previousSlide();
+            }
+        });
+    </script>
+</body>
+</html>
